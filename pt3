@@ -1,0 +1,138 @@
+import java.sql.*;
+import java.util.*;
+
+class Student {
+    private int studentID;
+    private String name;
+    private String department;
+    private double marks;
+
+    public Student(int studentID, String name, String department, double marks) {
+        this.studentID = studentID;
+        this.name = name;
+        this.department = department;
+        this.marks = marks;
+    }
+
+    public int getStudentID() { return studentID; }
+    public String getName() { return name; }
+    public String getDepartment() { return department; }
+    public double getMarks() { return marks; }
+}
+
+class StudentDAO {
+    static final String URL = "jdbc:mysql://localhost:3306/testdb";
+    static final String USER = "root";
+    static final String PASSWORD = "your_password";
+
+    public Connection getConnection() throws Exception {
+        Class.forName("com.mysql.cj.jdbc.Driver");
+        Connection con = DriverManager.getConnection(URL, USER, PASSWORD);
+        con.setAutoCommit(false);
+        return con;
+    }
+
+    public void addStudent(Student s) {
+        try (Connection con = getConnection()) {
+            PreparedStatement ps = con.prepareStatement("INSERT INTO Student VALUES(?,?,?,?)");
+            ps.setInt(1, s.getStudentID());
+            ps.setString(2, s.getName());
+            ps.setString(3, s.getDepartment());
+            ps.setDouble(4, s.getMarks());
+            ps.executeUpdate();
+            con.commit();
+            System.out.println("Student added successfully.");
+        } catch (Exception e) {
+            System.out.println("Error adding student.");
+        }
+    }
+
+    public void viewStudents() {
+        try (Connection con = getConnection()) {
+            Statement stmt = con.createStatement();
+            ResultSet rs = stmt.executeQuery("SELECT * FROM Student");
+            System.out.println("StudentID | Name | Department | Marks");
+            while (rs.next()) {
+                System.out.println(rs.getInt(1) + " | " + rs.getString(2) + " | " + rs.getString(3) + " | " + rs.getDouble(4));
+            }
+        } catch (Exception e) {
+            System.out.println("Error fetching students.");
+        }
+    }
+
+    public void updateStudent(int id, double marks) {
+        try (Connection con = getConnection()) {
+            PreparedStatement ps = con.prepareStatement("UPDATE Student SET Marks=? WHERE StudentID=?");
+            ps.setDouble(1, marks);
+            ps.setInt(2, id);
+            int rows = ps.executeUpdate();
+            if (rows > 0) {
+                con.commit();
+                System.out.println("Student updated successfully.");
+            } else {
+                con.rollback();
+                System.out.println("Student not found.");
+            }
+        } catch (Exception e) {
+            System.out.println("Error updating student.");
+        }
+    }
+
+    public void deleteStudent(int id) {
+        try (Connection con = getConnection()) {
+            PreparedStatement ps = con.prepareStatement("DELETE FROM Student WHERE StudentID=?");
+            ps.setInt(1, id);
+            int rows = ps.executeUpdate();
+            if (rows > 0) {
+                con.commit();
+                System.out.println("Student deleted successfully.");
+            } else {
+                con.rollback();
+                System.out.println("Student not found.");
+            }
+        } catch (Exception e) {
+            System.out.println("Error deleting student.");
+        }
+    }
+}
+
+public class StudentManagement {
+    public static void main(String[] args) {
+        Scanner sc = new Scanner(System.in);
+        StudentDAO dao = new StudentDAO();
+        while (true) {
+            System.out.println("\n1. Add Student\n2. View Students\n3. Update Student\n4. Delete Student\n5. Exit");
+            System.out.print("Enter choice: ");
+            int ch = sc.nextInt();
+            switch (ch) {
+                case 1 -> {
+                    System.out.print("Enter ID: ");
+                    int id = sc.nextInt();
+                    System.out.print("Enter Name: ");
+                    String name = sc.next();
+                    System.out.print("Enter Department: ");
+                    String dept = sc.next();
+                    System.out.print("Enter Marks: ");
+                    double marks = sc.nextDouble();
+                    Student s = new Student(id, name, dept, marks);
+                    dao.addStudent(s);
+                }
+                case 2 -> dao.viewStudents();
+                case 3 -> {
+                    System.out.print("Enter StudentID to update: ");
+                    int id = sc.nextInt();
+                    System.out.print("Enter new Marks: ");
+                    double marks = sc.nextDouble();
+                    dao.updateStudent(id, marks);
+                }
+                case 4 -> {
+                    System.out.print("Enter StudentID to delete: ");
+                    int id = sc.nextInt();
+                    dao.deleteStudent(id);
+                }
+                case 5 -> System.exit(0);
+                default -> System.out.println("Invalid choice.");
+            }
+        }
+    }
+}
